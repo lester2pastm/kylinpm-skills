@@ -1,0 +1,10 @@
+# Editor & IDE
+*.code-workspace
+.cursor/hooks/state
+
+# Python linter cache
+.ruff_cache/
+
+# Test & internal docs
+test/
+docs/plans/
