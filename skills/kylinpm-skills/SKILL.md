@@ -1,6 +1,6 @@
 ---
 name: kylinpm-skills
-description: 调用禅道（ZenTao）RESTful API v1.0 完成用户请求，覆盖项目集、产品、项目、执行、需求（Story）、Bug、任务、测试用例、测试单、产品计划、版本、发布、反馈、工单、用户等 16 个核心模块的增删改查及状态流转操作。当用户提到禅道、zentao、查询项目进展、获取 Bug 列表、更新需求状态、创建任务等项目管理相关操作时使用本技能。注意：本技能已裁剪不支持V1 API的业务需求(Epic)、用户需求(Requirement)、应用(System)和文件(File)模块。
+description: Use when 用户需要通过禅道 ZenTao RESTful API v1.0 查询或操作项目管理数据，例如项目、执行、需求 Story、Bug、任务/工单、用例、计划、版本、发布、测试单、反馈、用户或部门。
 ---
 
 # 禅道 API v1.0
@@ -46,22 +46,24 @@ eval "$(bash scripts/get-token.sh)"
 
 API 基础路径：`$ZENTAO_URL/api.php/v1`
 
+**公司术语映射**：本公司日常说的“工单”不是禅道 Ticket 模块，也不是任意执行下的任务，而是固定执行 `5458` 下的任务（Task）。查看工单列表默认使用 `GET /executions/5458/tasks`，查看工单详情使用 `GET /tasks/{id}`；不要调用 `/tickets`，也不要把其他项目或执行下的任务称为工单。
+
 | 模块 | 资源路径示例 | 支持操作 |
 |------|---------|---------|
-| 项目集 Program | `/programs` | CRUD + 关联产品/项目列表 |
+| 部门 Department | `/departments` | GET 列表/详情 |
+| 项目集 Program | `/programs` | CRUD |
 | 产品 Product | `/products` | CRUD + 关联需求/Bug/用例/计划/发布 |
-| 项目 Project | `/projects` | CRUD + 关联执行/需求/Bug/版本/测试单 |
-| 执行 Execution | `/executions` | CRUD + 关联需求/任务/Bug/版本 |
+| 项目 Project | `/projects` | CRUD + 关联执行/需求/版本/测试单 |
+| 执行 Execution | `/executions` | CRUD + 关联需求/任务/版本 |
 | 需求 Story | `/stories` | CRUD + change/close (状态变更使用POST) |
 | Bug | `/products/{id}/bugs` | CRUD + confirm/resolve/close/active (注意拼写active，不是activate，且用POST) |
 | 任务 Task | `/executions/{id}/tasks` | CRUD + start/pause/restart/finish/close/estimate (状态变更/日志使用POST) |
 | 测试用例 Testcase | `/products/{id}/testcases` | CRUD |
 | 产品计划 Productplan | `/products/{id}/plans` | CRUD |
 | 版本 Build | `/projects/{id}/builds` | CRUD |
-| 发布 Release | `/products/{id}/releases` | GET/PUT/DELETE |
-| 测试单 Testtask | `/testtasks` | GET/PUT/DELETE |
+| 发布 Release | `/products/{id}/releases`、`/projects/{id}/releases` | GET 列表 |
+| 测试单 Testtask | `/testtasks`、`/projects/{id}/testtasks` | GET 列表/详情 |
 | 反馈 Feedback | `/feedbacks` | CRUD + close/assign (状态变更使用POST) |
-| 工单 Ticket | `/tickets` | CRUD + close (状态变更使用POST) |
 | 用户 User | `/users` | CRUD |
 
 > CRUD = 创建(POST) + 读取(GET) + 更新(PUT) + 删除(DELETE)
@@ -152,7 +154,6 @@ curl -s -X POST "$ZENTAO_URL/api.php/v1/stories/{storyID}/close" \
 | 测试单类型 `type` | `integrate`, `system`, `acceptance`, `performance`, `safety` |
 | 发布状态 `status` | `wait`, `normal`, `fail`, `terminate` |
 | 反馈关闭原因 `closedReason` | `commented`, `repeat`, `refuse` |
-| 工单类型 `type` | `code`, `data`, `stuck`, `security`, `affair` |
 | 产品类型 `type` | `normal`, `branch`, `platform` |
 | 执行类型 `lifetime` | `short`, `long`, `ops` |
 
@@ -161,6 +162,7 @@ curl -s -X POST "$ZENTAO_URL/api.php/v1/stories/{storyID}/close" \
 | 用户意图关键词 | 对应操作 |
 |--------------|---------|
 | 获取所有产品/项目/项目集 | GET /products, /projects, /programs |
+| 获取部门 | GET /departments, GET /departments/{id} |
 | 某产品的 Bug | GET /products/{id}/bugs |
 | 创建/新增 Bug | POST /products/{id}/bugs（必填：title, openedBuild, severity, pri, type） |
 | 更新/修改 Bug | PUT /bugs/{id} |
@@ -173,10 +175,12 @@ curl -s -X POST "$ZENTAO_URL/api.php/v1/stories/{storyID}/close" \
 | 继续/完成任务 | **POST** /tasks/{id}/restart, **POST** /tasks/{id}/finish |
 | 关闭任务 | **POST** /tasks/{id}/close |
 | 获取/添加任务日志 | GET/POST /tasks/{id}/estimate |
+| 查看工单列表（公司术语） | GET /executions/5458/tasks |
+| 查看工单详情（公司术语） | GET /tasks/{id} |
 | 获取测试单 | GET /testtasks |
 | 产品计划 | GET/POST /products/{id}/plans |
 | 版本/Build | GET/POST /projects/{id}/builds |
-| 发布 | GET /products/{id}/releases |
+| 发布 | GET /products/{id}/releases, GET /projects/{id}/releases |
 | 获取用户列表 | GET /users |
 
 ## 注意事项
@@ -185,6 +189,7 @@ curl -s -X POST "$ZENTAO_URL/api.php/v1/stories/{storyID}/close" \
 - URL 中的 `{id}` 需替换为实际 ID；不知道 ID 时先调列表接口获取。
 - **状态流转为 POST**：与 V2 的 `PUT` 习惯不同，V1 的状态变更（如 resolve, start, close 等）全部采用 `POST` 方法。
 - **创建路由不同**：创建 Bug 和 Task 等都是嵌套路由 (如 `POST /products/{id}/bugs`)，但创建需求 Story 又是全局路由 `POST /stories`，务必严格参照 `api-reference.md`。
+- **不要套用 v2 或 Ticket 模块**：v1 不提供项目/执行 Bug 列表、发布增删改、测试单增删改、Epic/Requirement/System/File 等接口；本公司“工单”只指执行 `5458` 下的 Task，查列表使用 `/executions/5458/tasks`，查详情使用 `/tasks/{id}`，不要使用 `/tickets`，也不要把其他执行下的任务当作工单。
 - 写操作前向用户确认，用户明确要求不确认则直接执行。
 - 401 响应表示 token 已失效，执行 `rm ~/.zentao-token.json` 清除缓存后重新运行。
 

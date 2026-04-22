@@ -1,74 +1,71 @@
-# 禅道 Skills
+# 禅道 AI Skill
 
-> ⚠️ 说明：当前技能仍处于实验阶段。请谨慎使用，并**强烈建议对 AI 发起的 API 调用进行人工审核**。
+面向 AI 编程助手的禅道（ZenTao）RESTful API v1.0 Skill，用于查询和操作项目管理数据。
 
-## 这是什么
+> 当前 Skill 仍处于实验阶段。建议在执行创建、修改、删除、状态流转等写操作前进行人工确认。
 
-本仓库提供基于 [禅道 RESTful API v1.0](https://www.zentao.net/book/api/1397.html) 的 AI Skills。
+## 功能
 
-- **当前包含**：`skills/kylinpm-skills/`（查询并操作禅道数据，如项目、执行、需求、Bug、任务、用例等，取决于接口覆盖范围）
+`kylinpm-skills` 基于 [禅道 RESTful API v1.0](https://www.zentao.net/book/api/1397.html)，帮助 AI 助手理解禅道的认证方式、v1 端点结构、常见资源关系和状态流转规则。
 
-## 技能能力说明
+支持的主要能力：
 
-`kylinpm-skills` 技能深度适配了禅道 v1.0 API，支持对 **16 个核心业务模块** 的读取和操作。
+- 查询项目集、产品、项目、执行、需求、Bug、任务、用例、计划、版本、发布、测试单、反馈、用户、部门等数据
+- 创建和更新需求、Bug、任务、用例、产品计划、版本、反馈等资源
+- 处理 Bug、任务、需求、反馈等模块的状态流转
+- 根据 v1 API 规则选择正确的嵌套路由，例如产品下创建 Bug、执行下创建任务
+- 自动获取并缓存 API Token，减少重复配置
 
-**支持的模块：**
-项目集 (Program)、产品 (Product)、项目 (Project)、执行 (Execution)、需求 (Story)、Bug、任务 (Task)、测试用例 (Testcase)、产品计划 (Productplan)、版本 (Build)、发布 (Release)、测试单 (Testtask)、反馈 (Feedback)、工单 (Ticket)、用户 (User) 以及部门 (Department)。
+## 安装
 
-**核心操作能力：**
-1. **多维度数据查询**：查询各模块详情、列表（支持分页），获取特定项目下的执行、某产品下的 Bug / 需求列表等。
-2. **完整生命周期管理**：
-   - **Bug**: 创建、修改、确认、解决、激活、关闭、删除。
-   - **任务 (Task)**: 创建、修改、开始、暂停、继续、完成、关闭、删除。
-   - **需求 (Story)**: 创建、修改、变更、关闭、删除。
-3. **复杂级联创建**：遵循 v1 规范处理资源嵌套（如：在特定执行下创建任务 `POST /executions/{id}/tasks`，在产品下创建 Bug `POST /products/{id}/bugs`）。
+将 `skills/kylinpm-skills` 复制到你的 AI 工具 skills 目录：
 
-> **注意**：由于 v1 API 官方不支持，本技能明确移除了针对 Epic (业务需求)、Requirement (用户需求)、System (应用系统) 和 File (附件) 模块的操作。
+| 工具 | 目录 |
+|------|------|
+| Codex | `~/.codex/skills/kylinpm-skills` |
+| Claude Code | `~/.claude/skills/kylinpm-skills` |
+| Cursor | `~/.cursor/skills/kylinpm-skills` |
+| OpenClaw | `~/.openclaw/workspace/skills/kylinpm-skills` |
 
-## 快速开始
+## 配置
 
-你可以在 OpenClaw、Cursor、Claude Code、Codex 等工具中使用。
-
-### 安装步骤
-
-1. 将本仓库中的 `skills/kylinpm-skills` 目录直接拷贝合并到你本地工具的 skills 目录下。
-   - **OpenClaw**: `~/.openclaw/workspace/skills/kylinpm-skills`
-   - **Cursor**: `~/.cursor/skills/kylinpm-skills`
-   - **Claude Code**: `~/.claude/skills/kylinpm-skills`
-   - **Codex**: `~/.codex/skills/kylinpm-skills`
-
-2. 按下文“鉴权与 Token 获取”准备好服务器地址与 Token（或账号密码）。
-3. 在对话中直接提出你的需求，例如：
-   - *“查询某项目本周新增 Bug 列表，并按严重程度分组”*
-   - *“把某个需求状态更新为已关闭，并备注原因”*
-   - *“在编号为 10 的执行下，创建一个开发任务”*
-
-## 鉴权与 Token 获取
-
-技能会按以下顺序尝试获取禅道服务器地址与 Token：
-
-- **优先**：从缓存文件 `~/.zentao-token.json` 读取服务器地址与 Token，如果有用户名也会读取用户名
-- **其次**：从环境变量读取服务器地址、Token 和用户名
-- **再次**：若仍缺少 Token，则从环境变量读取账号密码并调用 `scripts/get-token.sh` 动态获取 Token
-- **兜底**：若以上信息都缺失，会提示你提供禅道服务器地址、账号与密码以完成鉴权
-- **缓存**：成功获取 Token 后会将服务器地址、Token 和用户名写入 `~/.zentao-token.json`，方便下次直接使用
-
-## 注意事项
-
-- **安全**：请不要将 `~/.zentao-token.json`、环境变量、账号密码粘贴到公开渠道；建议仅在本机受控环境使用。
-- **Token 请求头**：调用接口时，由于采用 v1.0 API，HTTP Header 必须使用大写开头的 `Token:`，而不是小写的 `token:`。
-- **状态流转方式**：禅道 v1 API 中，如解决 Bug、开始任务等状态变更动作，均强制使用 `POST` 方法。
-- **Token 缓存**：禅道 Token 通常为长期有效；如 Token 失效或需要切换账号/服务器，可让 AI 清除本地缓存后重新获取。
-
-## API 调用示例
-
-使用 v1 路径及 `Token:` Header 发起请求的示例：
+至少需要提供禅道服务器地址和访问凭证。推荐使用环境变量：
 
 ```sh
-curl -X GET "http://your-zentao-server/api.php/v1/projects" \
-  -H "Token: your_token_here"
+export ZENTAO_URL="https://your-zentao.example.com"
+export ZENTAO_ACCOUNT="your-account"
+export ZENTAO_PASSWORD="your-password"
 ```
 
-## 常见问题
+也可以直接提供 Token：
 
-- **如何清除缓存？**：删除 `~/.zentao-token.json`（或让 AI 帮你执行清理），再重新发起一次需要鉴权的请求即可。
+```sh
+export ZENTAO_URL="https://your-zentao.example.com"
+export ZENTAO_TOKEN="your-token"
+```
+
+Skill 会优先读取 `~/.zentao-token.json` 中的缓存；没有缓存时，会从环境变量读取 Token，或使用账号密码调用 `/api.php/v1/tokens` 获取 Token。
+
+## 使用示例
+
+安装并配置后，可以直接向 AI 助手提出需求：
+
+- 查询某个产品的 Bug 列表，并按严重程度分组
+- 查看某个项目下的执行和任务进展
+- 创建一个 Bug 并指派给指定负责人
+- 关闭一个需求，并填写关闭原因
+- 给任务追加工时日志
+
+## API 约束
+
+- API 基础路径为 `/api.php/v1`
+- 业务接口需要使用请求头 `Token: <token>`
+- 写操作需要 `Content-Type: application/json`
+- v1 状态流转接口使用 `POST`，例如解决 Bug、开始任务、关闭需求
+- 不支持 v1 API 未提供的 Epic、Requirement、System、File 等模块
+
+完整端点参考见 [api-reference.md](skills/kylinpm-skills/api-reference.md)。
+
+## 安全提示
+
+请不要将 `~/.zentao-token.json`、账号、密码或 Token 提交到仓库，也不要粘贴到公开渠道。生产环境中的写操作建议先让 AI 输出请求内容，经人工确认后再执行。
